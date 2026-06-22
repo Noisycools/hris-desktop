@@ -31,6 +31,7 @@ public class MainFrame extends JFrame {
 
         // Add modules to Content Panel
         contentPanel.add(new DashboardPanel(loggedInUser), "Dashboard");
+        contentPanel.add(new EmployeeSelfServicePanel(loggedInUser), "ESS");
         contentPanel.add(new EmployeePanel(loggedInUser), "Employees");
         contentPanel.add(new UserManagementPanel(loggedInUser), "Users");
         contentPanel.add(new AttendancePanel(loggedInUser), "Attendance");
@@ -49,7 +50,7 @@ public class MainFrame extends JFrame {
         if (rbac.hasPermission(loggedInUser, "dashboard.view")) {
             cardLayout.show(contentPanel, "Dashboard");
         } else {
-            cardLayout.show(contentPanel, "Attendance");
+            cardLayout.show(contentPanel, "ESS");
         }
     }
 

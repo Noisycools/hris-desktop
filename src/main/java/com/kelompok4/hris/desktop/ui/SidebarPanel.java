@@ -45,6 +45,9 @@ public class SidebarPanel extends JPanel {
         if (rbac.hasPermission(loggedInUser, "dashboard.view")) {
             add(createNavButton("Dashboard", "Dashboard"));
         }
+        if (rbac.hasAnyPermission(loggedInUser, "employee.view", "attendance.view", "payroll.view")) {
+            add(createNavButton("ESS", "ESS"));
+        }
         if (rbac.hasPermission(loggedInUser, "employee.view")) {
             add(createNavButton("Employees", "Employees"));
         }
@@ -54,11 +57,11 @@ public class SidebarPanel extends JPanel {
         if (rbac.hasPermission(loggedInUser, "payroll.view")) {
             add(createNavButton("Payroll", "Payroll"));
         }
-        if (rbac.hasPermission(loggedInUser, "rbac.manage")) {
-            add(createNavButton("RBAC", "RBAC"));
-        }
         if (rbac.hasPermission(loggedInUser, "attendance.view")) {
             add(createNavButton("Attendance", "Attendance"));
+        }
+        if (rbac.hasPermission(loggedInUser, "rbac.manage")) {
+            add(createNavButton("RBAC", "RBAC"));
         }
 
         add(Box.createVerticalGlue()); // Push logout to the bottom
