@@ -3,6 +3,7 @@ package com.kelompok4.hris.desktop.ui;
 import com.kelompok4.hris.desktop.dao.PayrollDAO;
 import com.kelompok4.hris.desktop.models.Payroll;
 import com.kelompok4.hris.desktop.models.User;
+import com.kelompok4.hris.desktop.service.RBACManager;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -33,7 +34,8 @@ public class PayrollPanel extends JPanel {
         titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
         topPanel.add(titleLabel, BorderLayout.WEST);
 
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        RBACManager rbac = RBACManager.getInstance();
+        if (rbac.hasPermission(loggedInUser, "payroll.generate")) {
             JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
             JButton generateBtn = new JButton("Generate Payroll (Simulation)");
             generateBtn.addActionListener(e -> simulatePayrollGeneration());
@@ -58,7 +60,13 @@ public class PayrollPanel extends JPanel {
         tableModel.setRowCount(0);
         List<Payroll> records;
 
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        RBACManager rbac = RBACManager.getInstance();
+        if (!rbac.hasPermission(loggedInUser, "payroll.view")) {
+            return;
+        }
+
+        // Admin-like roles see all; regular users see only their own
+        if (rbac.hasPermission(loggedInUser, "employee.view") || "admin".equalsIgnoreCase(loggedInUser.getRole())) {
             records = payrollDAO.getAllPayroll();
         } else if (loggedInUser.getEmployeeId() != null) {
             records = payrollDAO.getPayrollByEmployeeId(loggedInUser.getEmployeeId());

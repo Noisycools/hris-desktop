@@ -3,6 +3,7 @@ package com.kelompok4.hris.desktop.ui;
 import com.kelompok4.hris.desktop.dao.EmployeeDAO;
 import com.kelompok4.hris.desktop.models.Employee;
 import com.kelompok4.hris.desktop.models.User;
+import com.kelompok4.hris.desktop.service.RBACManager;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -48,8 +49,9 @@ public class EmployeePanel extends JPanel {
         JScrollPane scrollPane = new JScrollPane(employeeTable);
         add(scrollPane, BorderLayout.CENTER);
 
-        // Bottom panel for buttons (Only for admins)
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        // Bottom panel for buttons (RBAC-aware)
+        RBACManager rbac = RBACManager.getInstance();
+        if (rbac.hasAnyPermission(loggedInUser, "employee.create", "employee.edit", "employee.delete")) {
             JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
             
             JButton addButton = new JButton("Add Employee");
@@ -94,15 +96,8 @@ public class EmployeePanel extends JPanel {
 
     private void loadEmployeeData() {
         tableModel.setRowCount(0);
-        
-        List<Employee> employees;
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
-            employees = employeeDAO.getAllEmployees();
-        } else {
-            // Regular users only see their own record in the table or all records depending on policy
-            // For simplicity, let's show all employees but they can't edit
-            employees = employeeDAO.getAllEmployees(); 
-        }
+
+        List<Employee> employees = employeeDAO.getAllEmployees();
 
         for (Employee emp : employees) {
             tableModel.addRow(new Object[]{

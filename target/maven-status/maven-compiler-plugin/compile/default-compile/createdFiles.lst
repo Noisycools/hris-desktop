@@ -1,8 +1,14 @@
+com\kelompok4\hris\desktop\dao\PermissionDAO.class
 com\kelompok4\hris\desktop\ui\UserManagementPanel$1.class
+com\kelompok4\hris\desktop\models\Role.class
+com\kelompok4\hris\desktop\service\RBACManager.class
+com\kelompok4\hris\desktop\models\Permission.class
 com\kelompok4\hris\desktop\database\DatabaseConnection.class
 com\kelompok4\hris\desktop\ui\AttendancePanel.class
+com\kelompok4\hris\desktop\ui\RBACPanel.class
 com\kelompok4\hris\desktop\dao\UserDAO.class
 com\kelompok4\hris\desktop\models\Attendance.class
+com\kelompok4\hris\desktop\dao\RoleDAO.class
 com\kelompok4\hris\desktop\ui\EmployeePanel.class
 com\kelompok4\hris\desktop\ui\PayrollPanel$1.class
 com\kelompok4\hris\desktop\ui\SidebarPanel.class

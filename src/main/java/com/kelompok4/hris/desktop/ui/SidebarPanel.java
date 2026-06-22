@@ -1,6 +1,7 @@
 package com.kelompok4.hris.desktop.ui;
 
 import com.kelompok4.hris.desktop.models.User;
+import com.kelompok4.hris.desktop.service.RBACManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -39,15 +40,26 @@ public class SidebarPanel extends JPanel {
         userLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 20, 10));
         add(userLabel);
 
-        // Navigation Buttons
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        // Navigation Buttons (RBAC-aware)
+        RBACManager rbac = RBACManager.getInstance();
+        if (rbac.hasPermission(loggedInUser, "dashboard.view")) {
             add(createNavButton("Dashboard", "Dashboard"));
+        }
+        if (rbac.hasPermission(loggedInUser, "employee.view")) {
             add(createNavButton("Employees", "Employees"));
+        }
+        if (rbac.hasPermission(loggedInUser, "user.view")) {
             add(createNavButton("Users", "Users"));
+        }
+        if (rbac.hasPermission(loggedInUser, "payroll.view")) {
             add(createNavButton("Payroll", "Payroll"));
         }
-        
-        add(createNavButton("Attendance", "Attendance"));
+        if (rbac.hasPermission(loggedInUser, "rbac.manage")) {
+            add(createNavButton("RBAC", "RBAC"));
+        }
+        if (rbac.hasPermission(loggedInUser, "attendance.view")) {
+            add(createNavButton("Attendance", "Attendance"));
+        }
 
         add(Box.createVerticalGlue()); // Push logout to the bottom
 

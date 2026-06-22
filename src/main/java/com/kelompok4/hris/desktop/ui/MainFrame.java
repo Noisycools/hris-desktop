@@ -35,6 +35,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(new UserManagementPanel(loggedInUser), "Users");
         contentPanel.add(new AttendancePanel(loggedInUser), "Attendance");
         contentPanel.add(new PayrollPanel(loggedInUser), "Payroll");
+        contentPanel.add(new RBACPanel(loggedInUser), "RBAC");
 
         // Initialize Sidebar
         SidebarPanel sidebar = new SidebarPanel(this, loggedInUser);
@@ -44,7 +45,8 @@ public class MainFrame extends JFrame {
         add(contentPanel, BorderLayout.CENTER);
 
         // Show default view
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        com.kelompok4.hris.desktop.service.RBACManager rbac = com.kelompok4.hris.desktop.service.RBACManager.getInstance();
+        if (rbac.hasPermission(loggedInUser, "dashboard.view")) {
             cardLayout.show(contentPanel, "Dashboard");
         } else {
             cardLayout.show(contentPanel, "Attendance");

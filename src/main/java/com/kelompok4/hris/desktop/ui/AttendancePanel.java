@@ -3,6 +3,7 @@ package com.kelompok4.hris.desktop.ui;
 import com.kelompok4.hris.desktop.dao.AttendanceDAO;
 import com.kelompok4.hris.desktop.models.Attendance;
 import com.kelompok4.hris.desktop.models.User;
+import com.kelompok4.hris.desktop.service.RBACManager;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -69,12 +70,18 @@ public class AttendancePanel extends JPanel {
         tableModel.setRowCount(0);
         List<Attendance> records;
 
-        if ("admin".equalsIgnoreCase(loggedInUser.getRole())) {
+        RBACManager rbac = RBACManager.getInstance();
+        if (!rbac.hasPermission(loggedInUser, "attendance.view")) {
+            return;
+        }
+
+        // Admin-like roles see all; regular users see only their own
+        if (rbac.hasPermission(loggedInUser, "employee.view") || "admin".equalsIgnoreCase(loggedInUser.getRole())) {
             records = attendanceDAO.getAllAttendance();
         } else if (loggedInUser.getEmployeeId() != null) {
             records = attendanceDAO.getAttendanceByEmployeeId(loggedInUser.getEmployeeId());
         } else {
-            return; // No records to show
+            return;
         }
 
         for (Attendance att : records) {
