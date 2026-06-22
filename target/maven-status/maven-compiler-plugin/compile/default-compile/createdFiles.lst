@@ -11,6 +11,7 @@ com\kelompok4\hris\desktop\models\Attendance.class
 com\kelompok4\hris\desktop\dao\RoleDAO.class
 com\kelompok4\hris\desktop\ui\EmployeePanel.class
 com\kelompok4\hris\desktop\ui\PayrollPanel$1.class
+com\kelompok4\hris\desktop\ui\EmployeeSelfServicePanel$1.class
 com\kelompok4\hris\desktop\ui\SidebarPanel.class
 com\kelompok4\hris\desktop\dao\EmployeeDAO.class
 com\kelompok4\hris\desktop\ui\LoginForm.class
@@ -32,5 +33,6 @@ com\kelompok4\hris\desktop\ui\PayrollPanel.class
 com\kelompok4\hris\desktop\ui\MainFrame.class
 com\kelompok4\hris\desktop\ui\DashboardPanel.class
 com\kelompok4\hris\desktop\models\Payroll.class
+com\kelompok4\hris\desktop\ui\EmployeeSelfServicePanel.class
 com\kelompok4\hris\desktop\ui\SidebarPanel$1.class
 com\kelompok4\hris\desktop\ui\LoginForm$1.class
