@@ -5,6 +5,7 @@ import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.kelompok4.hris.desktop.ui.UIHelper;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
@@ -265,13 +266,57 @@ public class ModernTablePanel extends JPanel {
         if (actionHandler != null && actionColumnIndex != -1) {
             table.getColumnModel().getColumn(actionColumnIndex).setCellRenderer(new ActionCellRenderer());
             table.getColumnModel().getColumn(actionColumnIndex).setCellEditor(new ActionCellEditor());
-            table.getColumnModel().getColumn(actionColumnIndex).setMaxWidth(150);
-            table.getColumnModel().getColumn(actionColumnIndex).setMinWidth(120);
+            table.getColumnModel().getColumn(actionColumnIndex).setMaxWidth(220); // Increased width
+            table.getColumnModel().getColumn(actionColumnIndex).setMinWidth(180); // Increased width
         }
+
+        // Convert ID to loop number and set standard cell padding
+        if (columnNames.length > 0 && (columnNames[0].equalsIgnoreCase("ID") || columnNames[0].equalsIgnoreCase("No."))) {
+            table.getColumnModel().getColumn(0).setHeaderValue("No.");
+            table.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+                @Override
+                public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                    int loopNum = (currentPage - 1) * rowsPerPage + row + 1;
+                    Component c = super.getTableCellRendererComponent(table, loopNum, isSelected, hasFocus, row, column);
+                    setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
+                    return c;
+                }
+            });
+            table.getColumnModel().getColumn(0).setMaxWidth(80);
+            table.getColumnModel().getColumn(0).setMinWidth(60);
+        }
+
+        autoResizeColumnWidths();
 
         pageInfoLabel.setText(String.format("Page %d of %d", currentPage, totalPages));
         prevButton.setEnabled(currentPage > 1);
         nextButton.setEnabled(currentPage < totalPages);
+    }
+    
+    private void autoResizeColumnWidths() {
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        for (int column = 0; column < table.getColumnCount(); column++) {
+            if (actionHandler != null && column == actionColumnIndex) continue;
+            if (columnNames[0].equalsIgnoreCase("ID") && column == 0) continue; // Skip No. column
+
+            javax.swing.table.TableColumn tableColumn = table.getColumnModel().getColumn(column);
+            int preferredWidth = 100; // minimum reasonable width
+            
+            // Measure Header
+            TableCellRenderer headerRenderer = tableColumn.getHeaderRenderer();
+            if (headerRenderer == null) headerRenderer = table.getTableHeader().getDefaultRenderer();
+            Component headerComp = headerRenderer.getTableCellRendererComponent(table, tableColumn.getHeaderValue(), false, false, 0, column);
+            preferredWidth = Math.max(preferredWidth, headerComp.getPreferredSize().width + 20);
+
+            // Measure Data
+            for (int row = 0; row < table.getRowCount(); row++) {
+                TableCellRenderer cellRenderer = table.getCellRenderer(row, column);
+                Component c = table.prepareRenderer(cellRenderer, row, column);
+                preferredWidth = Math.max(preferredWidth, c.getPreferredSize().width + 20);
+            }
+            
+            tableColumn.setPreferredWidth(preferredWidth);
+        }
     }
 
     // --- Action Column Classes ---

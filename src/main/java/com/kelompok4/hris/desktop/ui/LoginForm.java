@@ -198,6 +198,19 @@ public class LoginForm extends JFrame {
                             prefs.remove(PREF_USERNAME);
                         }
                         
+                        // Auto clock-in logic for employees
+                        if (user.getEmployeeId() != null && !"admin".equalsIgnoreCase(user.getRole())) {
+                            com.kelompok4.hris.desktop.dao.AttendanceDAO attDao = new com.kelompok4.hris.desktop.dao.AttendanceDAO();
+                            if (!attDao.checkAttendanceExistsForToday(user.getEmployeeId())) {
+                                com.kelompok4.hris.desktop.models.Attendance att = new com.kelompok4.hris.desktop.models.Attendance();
+                                att.setEmployeeId(user.getEmployeeId());
+                                att.setDate(new java.sql.Date(System.currentTimeMillis()));
+                                att.setTimeIn(new java.sql.Time(System.currentTimeMillis()));
+                                att.setStatus("Present");
+                                attDao.addAttendance(att);
+                            }
+                        }
+
                         LoginForm.this.dispose(); 
                         new MainFrame(user).setVisible(true);
                     } else {

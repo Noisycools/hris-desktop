@@ -59,6 +59,23 @@ public class AttendanceDAO {
         return attendances;
     }
 
+    public boolean checkAttendanceExistsForToday(int employeeId) {
+        String sql = "SELECT COUNT(*) FROM attendance WHERE employee_id = ? AND date = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, employeeId);
+            pstmt.setDate(2, new java.sql.Date(System.currentTimeMillis()));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public boolean addAttendance(Attendance attendance) {
         String sql = "INSERT INTO attendance (employee_id, date, time_in, time_out, status) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -67,7 +84,11 @@ public class AttendanceDAO {
             pstmt.setInt(1, attendance.getEmployeeId());
             pstmt.setDate(2, attendance.getDate());
             pstmt.setTime(3, attendance.getTimeIn());
-            pstmt.setTime(4, attendance.getTimeOut());
+            if (attendance.getTimeOut() != null) {
+                pstmt.setTime(4, attendance.getTimeOut());
+            } else {
+                pstmt.setNull(4, java.sql.Types.TIME);
+            }
             pstmt.setString(5, attendance.getStatus());
 
             int affectedRows = pstmt.executeUpdate();
@@ -93,7 +114,11 @@ public class AttendanceDAO {
             pstmt.setInt(1, attendance.getEmployeeId());
             pstmt.setDate(2, attendance.getDate());
             pstmt.setTime(3, attendance.getTimeIn());
-            pstmt.setTime(4, attendance.getTimeOut());
+            if (attendance.getTimeOut() != null) {
+                pstmt.setTime(4, attendance.getTimeOut());
+            } else {
+                pstmt.setNull(4, java.sql.Types.TIME);
+            }
             pstmt.setString(5, attendance.getStatus());
             pstmt.setInt(6, attendance.getId());
 

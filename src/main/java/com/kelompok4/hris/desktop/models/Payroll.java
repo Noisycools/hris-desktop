@@ -7,6 +7,7 @@ public class Payroll {
     private double basicSalary;
     private double deductions;
     private double netSalary;
+    private String employeeName;
 
     public Payroll() {
     }
@@ -37,4 +38,7 @@ public class Payroll {
 
     public double getNetSalary() { return netSalary; }
     public void setNetSalary(double netSalary) { this.netSalary = netSalary; }
+
+    public String getEmployeeName() { return employeeName; }
+    public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }
 }

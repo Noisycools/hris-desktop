@@ -16,7 +16,7 @@ public class PayrollPanel extends JPanel {
     private User loggedInUser;
     private PayrollDAO payrollDAO;
     private ModernTablePanel tablePanel;
-    private String[] columns = {"ID", "Employee ID", "Pay Period", "Basic Salary", "Deductions", "Net Salary"};
+    private String[] columns = {"ID", "Employee Name", "Pay Period", "Basic Salary", "Deductions", "Net Salary"};
 
     public PayrollPanel(User user) {
         this.loggedInUser = user;
@@ -39,15 +39,26 @@ public class PayrollPanel extends JPanel {
         topPanel.add(titleLabel, BorderLayout.WEST);
 
         RBACManager rbac = RBACManager.getInstance();
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actionPanel.setOpaque(false);
+
+        JButton exportBtn = new JButton("Export Excel");
+        UIHelper.styleSecondaryButton(exportBtn);
+        exportBtn.addActionListener(e -> exportToExcel());
+        actionPanel.add(exportBtn);
+
+        JButton printBtn = new JButton("Print / PDF");
+        UIHelper.styleSecondaryButton(printBtn);
+        printBtn.addActionListener(e -> printPayroll());
+        actionPanel.add(printBtn);
+
         if (rbac.hasPermission(loggedInUser, "payroll.generate")) {
-            JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-            actionPanel.setOpaque(false);
             JButton generateBtn = new JButton("Generate Payroll");
             UIHelper.stylePrimaryButton(generateBtn);
             generateBtn.addActionListener(e -> simulatePayrollGeneration());
             actionPanel.add(generateBtn);
-            topPanel.add(actionPanel, BorderLayout.EAST);
         }
+        topPanel.add(actionPanel, BorderLayout.EAST);
 
         add(topPanel, BorderLayout.NORTH);
 
@@ -76,7 +87,7 @@ public class PayrollPanel extends JPanel {
         for (Payroll pr : records) {
             dataList.add(new Object[]{
                     pr.getId(),
-                    pr.getEmployeeId(),
+                    pr.getEmployeeName() != null ? pr.getEmployeeName() : pr.getEmployeeId(),
                     pr.getPayPeriod(),
                     pr.getBasicSalary(),
                     pr.getDeductions(),
@@ -130,5 +141,51 @@ public class PayrollPanel extends JPanel {
 
         JOptionPane.showMessageDialog(this, "Payroll generation complete! Generated " + successCount + " records.", "Success", JOptionPane.INFORMATION_MESSAGE);
         loadPayrollData();
+    }
+
+    private void exportToExcel() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Save as Excel (CSV)");
+        int userSelection = fileChooser.showSaveDialog(this);
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            java.io.File fileToSave = fileChooser.getSelectedFile();
+            String filePath = fileToSave.getAbsolutePath();
+            if (!filePath.toLowerCase().endsWith(".csv")) {
+                filePath += ".csv";
+            }
+            try (java.io.FileWriter fw = new java.io.FileWriter(filePath)) {
+                JTable table = tablePanel.getTable();
+                // Write headers
+                for (int i = 0; i < table.getColumnCount(); i++) {
+                    fw.write(table.getColumnName(i) + (i == table.getColumnCount() - 1 ? "" : ","));
+                }
+                fw.write("\n");
+                // Write data
+                for (int i = 0; i < table.getRowCount(); i++) {
+                    for (int j = 0; j < table.getColumnCount(); j++) {
+                        Object val = table.getValueAt(i, j);
+                        String cell = val != null ? val.toString().replace(",", "") : ""; // Prevent CSV breaking
+                        fw.write(cell + (j == table.getColumnCount() - 1 ? "" : ","));
+                    }
+                    fw.write("\n");
+                }
+                JOptionPane.showMessageDialog(this, "Exported successfully to " + filePath, "Export Success", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Failed to export: " + ex.getMessage(), "Export Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private void printPayroll() {
+        try {
+            java.text.MessageFormat header = new java.text.MessageFormat("Payroll Details Report");
+            java.text.MessageFormat footer = new java.text.MessageFormat("Page {0}");
+            boolean complete = tablePanel.getTable().print(JTable.PrintMode.FIT_WIDTH, header, footer);
+            if (complete) {
+                JOptionPane.showMessageDialog(this, "Printed successfully.", "Print Success", JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (java.awt.print.PrinterException pe) {
+            JOptionPane.showMessageDialog(this, "Print failed: " + pe.getMessage(), "Print Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

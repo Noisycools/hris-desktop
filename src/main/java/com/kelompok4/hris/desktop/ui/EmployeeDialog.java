@@ -1,13 +1,18 @@
 package com.kelompok4.hris.desktop.ui;
 
+import com.kelompok4.hris.desktop.dao.DepartmentDAO;
 import com.kelompok4.hris.desktop.dao.EmployeeDAO;
+import com.kelompok4.hris.desktop.dao.PositionDAO;
+import com.kelompok4.hris.desktop.models.Department;
 import com.kelompok4.hris.desktop.models.Employee;
+import com.kelompok4.hris.desktop.models.Position;
 import com.formdev.flatlaf.FlatClientProperties;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.util.List;
 import java.util.regex.Pattern;
 
 public class EmployeeDialog extends JDialog {
@@ -15,8 +20,8 @@ public class EmployeeDialog extends JDialog {
     private JTextField firstNameField;
     private JTextField lastNameField;
     private JTextField emailField;
-    private JTextField departmentField;
-    private JTextField positionField;
+    private JComboBox<Department> departmentCombo;
+    private JComboBox<Position> positionCombo;
     private JTextField salaryField;
     
     private JLabel firstNameError;
@@ -26,12 +31,16 @@ public class EmployeeDialog extends JDialog {
 
     private Employee employee;
     private EmployeeDAO employeeDAO;
+    private DepartmentDAO departmentDAO;
+    private PositionDAO positionDAO;
     private boolean saved = false;
 
     public EmployeeDialog(JFrame parent, Employee employee, EmployeeDAO employeeDAO) {
         super(parent, employee == null ? "Add Employee" : "Edit Employee", true);
         this.employee = employee;
         this.employeeDAO = employeeDAO;
+        this.departmentDAO = new DepartmentDAO();
+        this.positionDAO = new PositionDAO();
 
         setSize(500, 650);
         setLocationRelativeTo(parent);
@@ -79,16 +88,49 @@ public class EmployeeDialog extends JDialog {
         emailError = createErrorLabel();
         addFormField(formPanel, gbc, row++, "Email Address *", "john.doe@example.com", emailField, emailError);
         
-        departmentField = new JTextField(20);
-        addFormField(formPanel, gbc, row++, "Department", "e.g., Engineering", departmentField, null);
-        
-        positionField = new JTextField(20);
-        addFormField(formPanel, gbc, row++, "Position", "e.g., Software Engineer", positionField, null);
+        // Department Combo
+        gbc.gridx = 0; gbc.gridy = row * 2; gbc.gridwidth = 1; gbc.weightx = 0.3;
+        JLabel deptLabel = new JLabel("Department *");
+        deptLabel.setFont(UIHelper.FONT_BODY);
+        deptLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        formPanel.add(deptLabel, gbc);
+
+        gbc.gridx = 1; gbc.weightx = 0.7;
+        departmentCombo = new JComboBox<>();
+        departmentCombo.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
+        formPanel.add(departmentCombo, gbc);
+        row++;
+
+        // Position Combo
+        gbc.gridx = 0; gbc.gridy = row * 2; gbc.weightx = 0.3;
+        JLabel posLabel = new JLabel("Position *");
+        posLabel.setFont(UIHelper.FONT_BODY);
+        posLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        formPanel.add(posLabel, gbc);
+
+        gbc.gridx = 1; gbc.weightx = 0.7;
+        positionCombo = new JComboBox<>();
+        positionCombo.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
+        formPanel.add(positionCombo, gbc);
+        row++;
         
         salaryField = new JTextField(20);
         UIHelper.makeNumericOnly(salaryField);
         salaryError = createErrorLabel();
-        addFormField(formPanel, gbc, row++, "Salary (Rp)", "e.g., 7500000", salaryField, salaryError);
+        addFormField(formPanel, gbc, row++, "Salary ($)", "e.g., 5000", salaryField, salaryError);
+
+        loadDepartments();
+        
+        departmentCombo.addActionListener(e -> {
+            Department selectedDept = (Department) departmentCombo.getSelectedItem();
+            loadPositions(selectedDept != null ? selectedDept.getId() : -1);
+        });
+
+        // For new employee, do not select automatically
+        if (employee == null) {
+            departmentCombo.setSelectedIndex(-1);
+            positionCombo.removeAllItems();
+        }
 
         setupLiveValidation();
 
@@ -116,6 +158,27 @@ public class EmployeeDialog extends JDialog {
         mainPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         add(mainPanel);
+    }
+    
+    private void loadDepartments() {
+        List<Department> depts = departmentDAO.getAllDepartments();
+        for (Department d : depts) {
+            if ("Active".equalsIgnoreCase(d.getStatus())) {
+                departmentCombo.addItem(d);
+            }
+        }
+    }
+    
+    private void loadPositions(int departmentId) {
+        positionCombo.removeAllItems();
+        if (departmentId != -1) {
+            List<Position> posList = positionDAO.getPositionsByDepartmentId(departmentId);
+            for (Position p : posList) {
+                if ("Active".equalsIgnoreCase(p.getStatus())) {
+                    positionCombo.addItem(p);
+                }
+            }
+        }
     }
     
     private JLabel createErrorLabel() {
@@ -214,8 +277,22 @@ public class EmployeeDialog extends JDialog {
         firstNameField.setText(employee.getFirstName());
         lastNameField.setText(employee.getLastName());
         emailField.setText(employee.getEmail());
-        departmentField.setText(employee.getDepartment());
-        positionField.setText(employee.getPosition());
+        
+        // Select Department
+        for (int i = 0; i < departmentCombo.getItemCount(); i++) {
+            if (departmentCombo.getItemAt(i).getId() == employee.getDepartmentId()) {
+                departmentCombo.setSelectedIndex(i);
+                break;
+            }
+        }
+        
+        // Select Position
+        for (int i = 0; i < positionCombo.getItemCount(); i++) {
+            if (positionCombo.getItemAt(i).getId() == employee.getPositionId()) {
+                positionCombo.setSelectedIndex(i);
+                break;
+            }
+        }
         
         // Convert to string without scientific notation
         if (employee.getSalary() == Math.floor(employee.getSalary())) {
@@ -230,12 +307,16 @@ public class EmployeeDialog extends JDialog {
             return;
         }
         
+        Position selectedPosition = (Position) positionCombo.getSelectedItem();
+        if (selectedPosition == null) {
+            JOptionPane.showMessageDialog(this, "Please select a valid Position.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
         try {
             String firstName = firstNameField.getText().trim();
             String lastName = lastNameField.getText().trim();
             String email = emailField.getText().trim();
-            String department = departmentField.getText().trim();
-            String position = positionField.getText().trim();
 
             double salary = 0;
             if (!salaryField.getText().trim().isEmpty()) {
@@ -243,7 +324,8 @@ public class EmployeeDialog extends JDialog {
             }
 
             if (employee == null) {
-                employee = new Employee(0, firstName, lastName, email, department, position, salary);
+                // For new employee, ID is 0. Using positionId
+                employee = new Employee(0, firstName, lastName, email, selectedPosition.getId(), selectedPosition.getDepartmentId(), selectedPosition.getDepartmentName(), selectedPosition.getName(), salary);
                 if (employeeDAO.addEmployee(employee)) {
                     saved = true;
                     dispose();
@@ -254,8 +336,10 @@ public class EmployeeDialog extends JDialog {
                 employee.setFirstName(firstName);
                 employee.setLastName(lastName);
                 employee.setEmail(email);
-                employee.setDepartment(department);
-                employee.setPosition(position);
+                employee.setPositionId(selectedPosition.getId());
+                employee.setDepartmentId(selectedPosition.getDepartmentId());
+                employee.setDepartment(selectedPosition.getDepartmentName());
+                employee.setPosition(selectedPosition.getName());
                 employee.setSalary(salary);
                 if (employeeDAO.updateEmployee(employee)) {
                     saved = true;

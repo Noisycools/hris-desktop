@@ -58,8 +58,8 @@ public class UIHelper {
         return name != null && NAME_PATTERN.matcher(name).matches() && !name.trim().isEmpty();
     }
 
-    public static String formatRupiah(double amount) {
-        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+    public static String formatCurrency(double amount) {
+        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("en", "US"));
         return format.format(amount);
     }
 
@@ -184,7 +184,7 @@ public class UIHelper {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             if (value instanceof Number) {
-                value = formatRupiah(((Number) value).doubleValue());
+                value = formatCurrency(((Number) value).doubleValue());
             }
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             ((JComponent) c).setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));

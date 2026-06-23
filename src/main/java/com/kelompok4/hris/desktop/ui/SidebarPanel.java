@@ -21,6 +21,7 @@ public class SidebarPanel extends JPanel {
     private JLabel titleLabel;
     private JLabel userLabel;
     private JButton toggleBtn;
+    private JButton refreshButton;
     private JButton logoutButton;
     
     private List<NavButton> navButtons = new ArrayList<>();
@@ -91,6 +92,12 @@ public class SidebarPanel extends JPanel {
         if (rbac.hasPermission(loggedInUser, "employee.view")) {
             addNavButton("Employees", "Employees", "actions/users.svg");
         }
+        if (rbac.hasPermission(loggedInUser, "department.view")) {
+            addNavButton("Departments", "Departments", "actions/bank.svg");
+        }
+        if (rbac.hasPermission(loggedInUser, "position.view")) {
+            addNavButton("Positions", "Positions", "actions/calendar.svg");
+        }
         if (rbac.hasPermission(loggedInUser, "user.view")) {
             addNavButton("Users", "Users", "actions/settings.svg");
         }
@@ -104,7 +111,34 @@ public class SidebarPanel extends JPanel {
             addNavButton("RBAC", "RBAC", "actions/lock.svg");
         }
 
-        add(Box.createVerticalGlue()); // Push logout to the bottom
+        add(Box.createVerticalGlue()); // Push logout and refresh to the bottom
+
+        // Refresh Button
+        refreshButton = new JButton("Refresh");
+        refreshButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        refreshButton.setMaximumSize(new Dimension(210, 45));
+        refreshButton.setBackground(UIHelper.COLOR_SIDEBAR_BG);
+        refreshButton.setForeground(UIHelper.COLOR_SIDEBAR_TEXT);
+        refreshButton.setFont(UIHelper.FONT_SUBTITLE);
+        refreshButton.setFocusPainted(false);
+        refreshButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        refreshButton.putClientProperty("FlatLaf.style", "arc: 8; borderColor: #3B82F6; borderWidth: 1;");
+        
+        FlatSVGIcon refreshIcon = UIHelper.getIcon("actions/refresh.svg", 20); // Make sure the path or icon exists, or fallback text icon
+        if (refreshIcon != null) {
+            refreshButton.setIcon(refreshIcon);
+            refreshButton.setIconTextGap(15);
+        } else {
+            refreshButton.setText("Refresh");
+        }
+        
+        refreshButton.addActionListener(e -> {
+            mainFrame.refreshData();
+            JOptionPane.showMessageDialog(mainFrame, "Data has been refreshed successfully.", "Refresh Success", JOptionPane.INFORMATION_MESSAGE);
+        });
+        
+        add(refreshButton);
+        add(Box.createVerticalStrut(10));
 
         // Logout Button
         logoutButton = new JButton("Logout");
@@ -146,10 +180,18 @@ public class SidebarPanel extends JPanel {
         }
         
         if (isCollapsed) {
+            refreshButton.setText("");
+            refreshButton.setToolTipText("Refresh");
+            refreshButton.setMaximumSize(new Dimension(50, 45));
+
             logoutButton.setText("");
             logoutButton.setToolTipText("Logout");
             logoutButton.setMaximumSize(new Dimension(50, 45));
         } else {
+            refreshButton.setText("Refresh");
+            refreshButton.setToolTipText(null);
+            refreshButton.setMaximumSize(new Dimension(210, 45));
+
             logoutButton.setText("Logout");
             logoutButton.setToolTipText(null);
             logoutButton.setMaximumSize(new Dimension(210, 45));

@@ -11,21 +11,24 @@ public class PayrollDAO {
 
     public List<Payroll> getAllPayroll() {
         List<Payroll> payrolls = new ArrayList<>();
-        String sql = "SELECT * FROM payroll";
+        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+                     "FROM payroll p JOIN employees e ON p.employee_id = e.id";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                payrolls.add(new Payroll(
+                Payroll pr = new Payroll(
                         rs.getInt("id"),
                         rs.getInt("employee_id"),
                         rs.getString("pay_period"),
                         rs.getDouble("basic_salary"),
                         rs.getDouble("deductions"),
                         rs.getDouble("net_salary")
-                ));
+                );
+                pr.setEmployeeName(rs.getString("employee_name"));
+                payrolls.add(pr);
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -35,7 +38,8 @@ public class PayrollDAO {
 
     public List<Payroll> getPayrollByEmployeeId(int employeeId) {
         List<Payroll> payrolls = new ArrayList<>();
-        String sql = "SELECT * FROM payroll WHERE employee_id = ?";
+        String sql = "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+                     "FROM payroll p JOIN employees e ON p.employee_id = e.id WHERE p.employee_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -43,14 +47,16 @@ public class PayrollDAO {
             pstmt.setInt(1, employeeId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    payrolls.add(new Payroll(
+                    Payroll pr = new Payroll(
                             rs.getInt("id"),
                             rs.getInt("employee_id"),
                             rs.getString("pay_period"),
                             rs.getDouble("basic_salary"),
                             rs.getDouble("deductions"),
                             rs.getDouble("net_salary")
-                    ));
+                    );
+                    pr.setEmployeeName(rs.getString("employee_name"));
+                    payrolls.add(pr);
                 }
             }
         } catch (SQLException e) {
