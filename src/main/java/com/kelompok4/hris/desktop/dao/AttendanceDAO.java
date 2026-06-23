@@ -11,21 +11,24 @@ public class AttendanceDAO {
 
     public List<Attendance> getAllAttendance() {
         List<Attendance> attendances = new ArrayList<>();
-        String sql = "SELECT * FROM attendance";
+        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+                     "FROM attendance a JOIN employees e ON a.employee_id = e.id";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                attendances.add(new Attendance(
+                Attendance att = new Attendance(
                         rs.getInt("id"),
                         rs.getInt("employee_id"),
                         rs.getDate("date"),
                         rs.getTime("time_in"),
                         rs.getTime("time_out"),
                         rs.getString("status")
-                ));
+                );
+                att.setEmployeeName(rs.getString("employee_name"));
+                attendances.add(att);
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -35,7 +38,8 @@ public class AttendanceDAO {
 
     public List<Attendance> getAttendanceByEmployeeId(int employeeId) {
         List<Attendance> attendances = new ArrayList<>();
-        String sql = "SELECT * FROM attendance WHERE employee_id = ?";
+        String sql = "SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name " +
+                     "FROM attendance a JOIN employees e ON a.employee_id = e.id WHERE a.employee_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -43,14 +47,16 @@ public class AttendanceDAO {
             pstmt.setInt(1, employeeId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    attendances.add(new Attendance(
+                    Attendance att = new Attendance(
                             rs.getInt("id"),
                             rs.getInt("employee_id"),
                             rs.getDate("date"),
                             rs.getTime("time_in"),
                             rs.getTime("time_out"),
                             rs.getString("status")
-                    ));
+                    );
+                    att.setEmployeeName(rs.getString("employee_name"));
+                    attendances.add(att);
                 }
             }
         } catch (SQLException e) {

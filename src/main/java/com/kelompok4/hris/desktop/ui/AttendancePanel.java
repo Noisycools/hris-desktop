@@ -20,7 +20,7 @@ public class AttendancePanel extends JPanel {
     private User loggedInUser;
     private AttendanceDAO attendanceDAO;
     private ModernTablePanel tablePanel;
-    private String[] columns = {"ID", "Employee ID", "Date", "Time In", "Time Out", "Status"};
+    private String[] columns = {"ID", "Employee Name", "Date", "Time In", "Time Out", "Status"};
 
     public AttendancePanel(User user) {
         this.loggedInUser = user;
@@ -87,7 +87,7 @@ public class AttendancePanel extends JPanel {
         for (Attendance att : records) {
             dataList.add(new Object[]{
                     att.getId(),
-                    att.getEmployeeId(),
+                    att.getEmployeeName() != null ? att.getEmployeeName() : att.getEmployeeId(),
                     att.getDate(),
                     att.getTimeIn(),
                     att.getTimeOut() == null ? "Not Clocked Out" : att.getTimeOut(),
