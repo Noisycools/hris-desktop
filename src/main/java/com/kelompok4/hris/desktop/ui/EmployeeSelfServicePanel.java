@@ -36,8 +36,9 @@ public class EmployeeSelfServicePanel extends JPanel {
         this.attendanceDAO = new AttendanceDAO();
         this.payrollDAO = new PayrollDAO();
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(UIHelper.COLOR_BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         initComponents();
         loadData();
@@ -45,18 +46,24 @@ public class EmployeeSelfServicePanel extends JPanel {
 
     private void initComponents() {
         JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
         JLabel titleLabel = new JLabel("Employee Self Service");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        titleLabel.setFont(UIHelper.FONT_H1);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         topPanel.add(titleLabel, BorderLayout.WEST);
 
-        JButton refreshButton = new JButton("Refresh");
+        JButton refreshButton = new JButton("Refresh Data");
+        UIHelper.styleSecondaryButton(refreshButton);
         refreshButton.addActionListener(e -> loadData());
+        
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        actionPanel.setOpaque(false);
         actionPanel.add(refreshButton);
         topPanel.add(actionPanel, BorderLayout.EAST);
         add(topPanel, BorderLayout.NORTH);
 
-        JPanel centerPanel = new JPanel(new BorderLayout(10, 10));
+        JPanel centerPanel = new JPanel(new BorderLayout(20, 20));
+        centerPanel.setOpaque(false);
 
         attendanceCountValue = new JLabel("0");
         presentCountValue = new JLabel("0");
@@ -65,6 +72,7 @@ public class EmployeeSelfServicePanel extends JPanel {
         latestPayrollPeriodValue = new JLabel("No payroll records");
 
         JPanel summaryPanel = new JPanel(new GridLayout(2, 2, 15, 15));
+        summaryPanel.setOpaque(false);
         summaryPanel.add(createStatCard("Attendance Records", attendanceCountValue));
         summaryPanel.add(createStatCard("Present Days", presentCountValue));
         summaryPanel.add(createStatCard("Leave Days", leaveCountValue));
@@ -72,7 +80,8 @@ public class EmployeeSelfServicePanel extends JPanel {
 
         JPanel profilePanel = createProfilePanel();
 
-        JPanel topContentPanel = new JPanel(new GridLayout(1, 2, 15, 0));
+        JPanel topContentPanel = new JPanel(new GridLayout(1, 2, 20, 0));
+        topContentPanel.setOpaque(false);
         topContentPanel.add(summaryPanel);
         topContentPanel.add(profilePanel);
 
@@ -83,12 +92,24 @@ public class EmployeeSelfServicePanel extends JPanel {
     }
 
     private JPanel createProfilePanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createTitledBorder("My Profile"));
+        JPanel panel = UIHelper.createCardPanel();
+        panel.setLayout(new GridBagLayout());
+        
+        JLabel titleLabel = new JLabel("My Profile");
+        titleLabel.setFont(UIHelper.FONT_H2);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(10, 15, 10, 15);
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        panel.add(titleLabel, gbc);
+        
+        gbc.gridwidth = 1;
 
         employeeNameValue = new JLabel("-");
         employeeEmailValue = new JLabel("-");
@@ -96,18 +117,27 @@ public class EmployeeSelfServicePanel extends JPanel {
         employeePositionValue = new JLabel("-");
         employeeSalaryValue = new JLabel("-");
 
-        addProfileRow(panel, gbc, 0, "Name", employeeNameValue);
-        addProfileRow(panel, gbc, 1, "Email", employeeEmailValue);
-        addProfileRow(panel, gbc, 2, "Department", employeeDepartmentValue);
-        addProfileRow(panel, gbc, 3, "Position", employeePositionValue);
-        addProfileRow(panel, gbc, 4, "Salary", employeeSalaryValue);
+        addProfileRow(panel, gbc, 1, "Name", employeeNameValue);
+        addProfileRow(panel, gbc, 2, "Email", employeeEmailValue);
+        addProfileRow(panel, gbc, 3, "Department", employeeDepartmentValue);
+        addProfileRow(panel, gbc, 4, "Position", employeePositionValue);
+        addProfileRow(panel, gbc, 5, "Salary", employeeSalaryValue);
 
         return panel;
     }
 
     private JPanel createAttendancePanel() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createTitledBorder("Recent Attendance"));
+        JPanel panel = UIHelper.createCardPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+            panel.getBorder(),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
+
+        JLabel titleLabel = new JLabel("Recent Attendance");
+        titleLabel.setFont(UIHelper.FONT_H2);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        panel.add(titleLabel, BorderLayout.NORTH);
 
         String[] columns = {"Date", "Time In", "Time Out", "Status"};
         attendanceTableModel = new DefaultTableModel(columns, 0) {
@@ -118,23 +148,29 @@ public class EmployeeSelfServicePanel extends JPanel {
         };
 
         JTable attendanceTable = new JTable(attendanceTableModel);
-        panel.add(new JScrollPane(attendanceTable), BorderLayout.CENTER);
+        UIHelper.styleTable(attendanceTable);
+        
+        JScrollPane scrollPane = new JScrollPane(attendanceTable);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        panel.add(scrollPane, BorderLayout.CENTER);
+        
         return panel;
     }
 
     private JPanel createStatCard(String title, JLabel valueLabel) {
-        JPanel card = new JPanel(new GridLayout(2, 1));
-        card.setBackground(Color.WHITE);
+        JPanel card = UIHelper.createCardPanel();
+        card.setLayout(new GridLayout(2, 1, 0, 5));
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+                card.getBorder(),
+                BorderFactory.createEmptyBorder(15, 20, 15, 20)
         ));
 
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setForeground(Color.GRAY);
-        titleLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        titleLabel.setFont(UIHelper.FONT_SUBTITLE);
 
-        valueLabel.setFont(new Font("Arial", Font.BOLD, 22));
+        valueLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        valueLabel.setFont(new Font(UIHelper.FONT_FAMILY, Font.BOLD, 28));
 
         card.add(titleLabel);
         card.add(valueLabel);
@@ -143,22 +179,25 @@ public class EmployeeSelfServicePanel extends JPanel {
     }
 
     private JPanel createPayrollCard() {
-        JPanel card = new JPanel(new GridLayout(2, 1));
-        card.setBackground(Color.WHITE);
+        JPanel card = UIHelper.createCardPanel();
+        card.setLayout(new GridLayout(2, 1, 0, 5));
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+                card.getBorder(),
+                BorderFactory.createEmptyBorder(15, 20, 15, 20)
         ));
 
         JPanel labelPanel = new JPanel(new GridLayout(2, 1));
         labelPanel.setOpaque(false);
 
         JLabel titleLabel = new JLabel("Latest Payroll");
-        titleLabel.setForeground(Color.GRAY);
-        titleLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        titleLabel.setFont(UIHelper.FONT_SUBTITLE);
 
-        latestPayrollValue.setFont(new Font("Arial", Font.BOLD, 22));
-        latestPayrollPeriodValue.setForeground(Color.GRAY);
+        latestPayrollValue.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        latestPayrollValue.setFont(new Font(UIHelper.FONT_FAMILY, Font.BOLD, 28));
+        
+        latestPayrollPeriodValue.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        latestPayrollPeriodValue.setFont(UIHelper.FONT_SMALL);
 
         labelPanel.add(titleLabel);
         labelPanel.add(latestPayrollValue);
@@ -171,11 +210,16 @@ public class EmployeeSelfServicePanel extends JPanel {
     private void addProfileRow(JPanel panel, GridBagConstraints gbc, int row, String labelText, JLabel valueLabel) {
         gbc.gridx = 0;
         gbc.gridy = row;
-        gbc.weightx = 0;
-        panel.add(new JLabel(labelText + ":"), gbc);
+        gbc.weightx = 0.3;
+        JLabel label = new JLabel(labelText + ":");
+        label.setFont(UIHelper.FONT_BODY);
+        label.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        panel.add(label, gbc);
 
         gbc.gridx = 1;
-        gbc.weightx = 1;
+        gbc.weightx = 0.7;
+        valueLabel.setFont(UIHelper.FONT_BODY);
+        valueLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         panel.add(valueLabel, gbc);
     }
 

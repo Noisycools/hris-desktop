@@ -6,6 +6,7 @@ import com.kelompok4.hris.desktop.models.Permission;
 import com.kelompok4.hris.desktop.models.Role;
 import com.kelompok4.hris.desktop.models.User;
 import com.kelompok4.hris.desktop.service.RBACManager;
+import com.formdev.flatlaf.FlatClientProperties;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -38,21 +39,29 @@ public class RBACPanel extends JPanel {
         this.permissionDAO = new PermissionDAO();
         this.permissionCheckBoxes = new HashMap<>();
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(UIHelper.COLOR_BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         initComponents();
         loadRoles();
     }
 
     private void initComponents() {
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
         JLabel titleLabel = new JLabel("Role-Based Access Control");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
-        add(titleLabel, BorderLayout.NORTH);
+        titleLabel.setFont(UIHelper.FONT_H1);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        topPanel.add(titleLabel, BorderLayout.WEST);
+        add(topPanel, BorderLayout.NORTH);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
         splitPane.setResizeWeight(0.3);
-        splitPane.setDividerSize(5);
+        splitPane.setDividerSize(10);
+        splitPane.setOpaque(false);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        splitPane.putClientProperty("JSplitPane.expandableSidePane", false);
 
         splitPane.setLeftComponent(createRolePanel());
         splitPane.setRightComponent(createPermissionPanel());
@@ -61,12 +70,29 @@ public class RBACPanel extends JPanel {
     }
 
     private JPanel createRolePanel() {
-        JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBorder(new TitledBorder(new EmptyBorder(5, 5, 5, 5), "Roles"));
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setOpaque(false);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 10)); // right margin
+
+        JPanel panel = UIHelper.createCardPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                panel.getBorder(),
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
+
+        JLabel title = new JLabel("Roles");
+        title.setFont(UIHelper.FONT_H2);
+        title.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        panel.add(title, BorderLayout.NORTH);
 
         roleListModel = new DefaultListModel<>();
         roleList = new JList<>(roleListModel);
         roleList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        roleList.setFont(UIHelper.FONT_BODY);
+        roleList.setSelectionBackground(new Color(219, 234, 254)); // light blue
+        roleList.setSelectionForeground(UIHelper.COLOR_PRIMARY);
+        
         roleList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 Role role = roleList.getSelectedValue();
@@ -75,40 +101,67 @@ public class RBACPanel extends JPanel {
                 }
             }
         });
-        panel.add(new JScrollPane(roleList), BorderLayout.CENTER);
+        
+        JScrollPane scrollPane = new JScrollPane(roleList);
+        scrollPane.setBorder(BorderFactory.createLineBorder(UIHelper.COLOR_BORDER));
+        panel.add(scrollPane, BorderLayout.CENTER);
 
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel btnPanel = new JPanel(new GridLayout(2, 1, 0, 10));
+        btnPanel.setOpaque(false);
+        
         addRoleButton = new JButton("Add Role");
+        UIHelper.stylePrimaryButton(addRoleButton);
         addRoleButton.addActionListener(e -> showAddRoleDialog());
         btnPanel.add(addRoleButton);
 
         deleteRoleButton = new JButton("Delete Role");
+        UIHelper.styleDangerButton(deleteRoleButton);
         deleteRoleButton.setEnabled(false);
         deleteRoleButton.addActionListener(e -> deleteSelectedRole());
         btnPanel.add(deleteRoleButton);
 
         panel.add(btnPanel, BorderLayout.SOUTH);
-
-        return panel;
+        wrapper.add(panel, BorderLayout.CENTER);
+        return wrapper;
     }
 
     private JPanel createPermissionPanel() {
-        JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBorder(new TitledBorder(new EmptyBorder(5, 5, 5, 5), "Permissions"));
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setOpaque(false);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0)); // left margin
+
+        JPanel panel = UIHelper.createCardPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                panel.getBorder(),
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
+
+        JLabel title = new JLabel("Permissions");
+        title.setFont(UIHelper.FONT_H2);
+        title.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        panel.add(title, BorderLayout.NORTH);
 
         permissionsPanel = new JPanel();
+        permissionsPanel.setBackground(UIHelper.COLOR_CARD);
         permissionsPanel.setLayout(new BoxLayout(permissionsPanel, BoxLayout.Y_AXIS));
+        
         JScrollPane scrollPane = new JScrollPane(permissionsPanel);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
         panel.add(scrollPane, BorderLayout.CENTER);
 
         saveButton = new JButton("Save Permissions");
+        UIHelper.stylePrimaryButton(saveButton);
         saveButton.setEnabled(false);
         saveButton.addActionListener(e -> savePermissions());
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        bottomPanel.setOpaque(false);
         bottomPanel.add(saveButton);
         panel.add(bottomPanel, BorderLayout.SOUTH);
 
-        return panel;
+        wrapper.add(panel, BorderLayout.CENTER);
+        return wrapper;
     }
 
     private void loadRoles() {
@@ -145,13 +198,26 @@ public class RBACPanel extends JPanel {
             if (!perm.getModule().equals(currentModule)) {
                 currentModule = perm.getModule();
                 modulePanel = new JPanel();
+                modulePanel.setBackground(UIHelper.COLOR_CARD);
                 modulePanel.setLayout(new BoxLayout(modulePanel, BoxLayout.Y_AXIS));
-                modulePanel.setBorder(BorderFactory.createTitledBorder(
-                    BorderFactory.createEtchedBorder(), currentModule));
+                
+                TitledBorder border = BorderFactory.createTitledBorder(
+                    BorderFactory.createLineBorder(UIHelper.COLOR_BORDER), currentModule);
+                border.setTitleFont(UIHelper.FONT_SUBTITLE);
+                border.setTitleColor(UIHelper.COLOR_TEXT_MAIN);
+                modulePanel.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createEmptyBorder(10, 0, 10, 0),
+                    border
+                ));
+                
                 permissionsPanel.add(modulePanel);
             }
 
             JCheckBox checkBox = new JCheckBox(perm.getDescription() + " (" + perm.getName() + ")");
+            checkBox.setFont(UIHelper.FONT_BODY);
+            checkBox.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+            checkBox.setBackground(UIHelper.COLOR_CARD);
+            checkBox.setFocusPainted(false);
             checkBox.setSelected(rolePermIds.contains(perm.getId()));
             modulePanel.add(checkBox);
             permissionCheckBoxes.put(perm.getId(), checkBox);
@@ -178,12 +244,21 @@ public class RBACPanel extends JPanel {
 
     private void showAddRoleDialog() {
         JTextField nameField = new JTextField(20);
+        nameField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter role name");
+        
         JTextField descField = new JTextField(20);
+        descField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter description");
 
-        JPanel formPanel = new JPanel(new GridLayout(2, 2, 5, 5));
-        formPanel.add(new JLabel("Role Name:"));
+        JPanel formPanel = new JPanel(new GridLayout(4, 1, 5, 5));
+        
+        JLabel nameLabel = new JLabel("Role Name:");
+        nameLabel.setFont(UIHelper.FONT_BODY);
+        formPanel.add(nameLabel);
         formPanel.add(nameField);
-        formPanel.add(new JLabel("Description:"));
+        
+        JLabel descLabel = new JLabel("Description:");
+        descLabel.setFont(UIHelper.FONT_BODY);
+        formPanel.add(descLabel);
         formPanel.add(descField);
 
         int result = JOptionPane.showConfirmDialog(this, formPanel, "Add New Role",

@@ -4,25 +4,27 @@ import com.kelompok4.hris.desktop.dao.PayrollDAO;
 import com.kelompok4.hris.desktop.models.Payroll;
 import com.kelompok4.hris.desktop.models.User;
 import com.kelompok4.hris.desktop.service.RBACManager;
+import com.kelompok4.hris.desktop.ui.components.ModernTablePanel;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class PayrollPanel extends JPanel {
 
     private User loggedInUser;
-    private JTable payrollTable;
-    private DefaultTableModel tableModel;
     private PayrollDAO payrollDAO;
+    private ModernTablePanel tablePanel;
+    private String[] columns = {"ID", "Employee ID", "Pay Period", "Basic Salary", "Deductions", "Net Salary"};
 
     public PayrollPanel(User user) {
         this.loggedInUser = user;
         this.payrollDAO = new PayrollDAO();
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(UIHelper.COLOR_BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         initComponents();
         loadPayrollData();
@@ -30,14 +32,18 @@ public class PayrollPanel extends JPanel {
 
     private void initComponents() {
         JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
         JLabel titleLabel = new JLabel("Payroll Details");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        titleLabel.setFont(UIHelper.FONT_H1);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         topPanel.add(titleLabel, BorderLayout.WEST);
 
         RBACManager rbac = RBACManager.getInstance();
         if (rbac.hasPermission(loggedInUser, "payroll.generate")) {
-            JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-            JButton generateBtn = new JButton("Generate Payroll (Simulation)");
+            JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+            actionPanel.setOpaque(false);
+            JButton generateBtn = new JButton("Generate Payroll");
+            UIHelper.stylePrimaryButton(generateBtn);
             generateBtn.addActionListener(e -> simulatePayrollGeneration());
             actionPanel.add(generateBtn);
             topPanel.add(actionPanel, BorderLayout.EAST);
@@ -45,19 +51,12 @@ public class PayrollPanel extends JPanel {
 
         add(topPanel, BorderLayout.NORTH);
 
-        String[] columns = {"ID", "Employee ID", "Pay Period", "Basic Salary", "Deductions", "Net Salary"};
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        payrollTable = new JTable(tableModel);
-        add(new JScrollPane(payrollTable), BorderLayout.CENTER);
+        tablePanel = new ModernTablePanel(null);
+        tablePanel.setAddButtonVisible(false); // Action handled manually above
+        add(tablePanel, BorderLayout.CENTER);
     }
 
     private void loadPayrollData() {
-        tableModel.setRowCount(0);
         List<Payroll> records;
 
         RBACManager rbac = RBACManager.getInstance();
@@ -65,7 +64,6 @@ public class PayrollPanel extends JPanel {
             return;
         }
 
-        // Admin-like roles see all; regular users see only their own
         if (rbac.hasPermission(loggedInUser, "employee.view") || "admin".equalsIgnoreCase(loggedInUser.getRole())) {
             records = payrollDAO.getAllPayroll();
         } else if (loggedInUser.getEmployeeId() != null) {
@@ -74,16 +72,31 @@ public class PayrollPanel extends JPanel {
             return;
         }
 
+        List<Object[]> dataList = new ArrayList<>();
         for (Payroll pr : records) {
-            tableModel.addRow(new Object[]{
+            dataList.add(new Object[]{
                     pr.getId(),
                     pr.getEmployeeId(),
                     pr.getPayPeriod(),
-                    String.format("$%.2f", pr.getBasicSalary()),
-                    String.format("$%.2f", pr.getDeductions()),
-                    String.format("$%.2f", pr.getNetSalary())
+                    pr.getBasicSalary(),
+                    pr.getDeductions(),
+                    pr.getNetSalary()
             });
         }
+
+        tablePanel.setTableData(columns, dataList);
+
+        // Set custom currency renderer for salary columns (3, 4, 5)
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIHelper.CurrencyRenderer renderer = new UIHelper.CurrencyRenderer();
+                tablePanel.getTable().getColumnModel().getColumn(3).setCellRenderer(renderer);
+                tablePanel.getTable().getColumnModel().getColumn(4).setCellRenderer(renderer);
+                tablePanel.getTable().getColumnModel().getColumn(5).setCellRenderer(renderer);
+            } catch (Exception ex) {
+                // ignore
+            }
+        });
     }
 
     private void simulatePayrollGeneration() {
@@ -95,12 +108,11 @@ public class PayrollPanel extends JPanel {
         com.kelompok4.hris.desktop.dao.EmployeeDAO employeeDAO = new com.kelompok4.hris.desktop.dao.EmployeeDAO();
         List<com.kelompok4.hris.desktop.models.Employee> employees = employeeDAO.getAllEmployees();
         
-        String currentPeriod = java.time.YearMonth.now().toString(); // e.g., "2023-10"
+        String currentPeriod = java.time.YearMonth.now().toString(); 
         int successCount = 0;
 
         for (com.kelompok4.hris.desktop.models.Employee emp : employees) {
             double basicSalary = emp.getSalary();
-            // Simple logic: 5% tax deduction
             double deductions = basicSalary * 0.05; 
             double netSalary = basicSalary - deductions;
 
@@ -116,7 +128,7 @@ public class PayrollPanel extends JPanel {
             }
         }
 
-        JOptionPane.showMessageDialog(this, "Payroll generation complete! Generated " + successCount + " records.");
+        JOptionPane.showMessageDialog(this, "Payroll generation complete! Generated " + successCount + " records.", "Success", JOptionPane.INFORMATION_MESSAGE);
         loadPayrollData();
     }
 }

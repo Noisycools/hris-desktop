@@ -4,25 +4,27 @@ import com.kelompok4.hris.desktop.dao.EmployeeDAO;
 import com.kelompok4.hris.desktop.models.Employee;
 import com.kelompok4.hris.desktop.models.User;
 import com.kelompok4.hris.desktop.service.RBACManager;
+import com.kelompok4.hris.desktop.ui.components.ModernTablePanel;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeePanel extends JPanel {
 
     private User loggedInUser;
-    private JTable employeeTable;
-    private DefaultTableModel tableModel;
     private EmployeeDAO employeeDAO;
+    private ModernTablePanel tablePanel;
+    private String[] columns = {"ID", "First Name", "Last Name", "Email", "Department", "Position", "Salary"};
 
     public EmployeePanel(User user) {
         this.loggedInUser = user;
         this.employeeDAO = new EmployeeDAO();
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(UIHelper.COLOR_BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         initComponents();
         loadEmployeeData();
@@ -31,76 +33,69 @@ public class EmployeePanel extends JPanel {
     private void initComponents() {
         // Top section
         JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
         JLabel titleLabel = new JLabel("Employee Management");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        titleLabel.setFont(UIHelper.FONT_H1);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         topPanel.add(titleLabel, BorderLayout.WEST);
         add(topPanel, BorderLayout.NORTH);
 
-        // Table
-        String[] columns = {"ID", "First Name", "Last Name", "Email", "Department", "Position", "Salary"};
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        employeeTable = new JTable(tableModel);
-        employeeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JScrollPane scrollPane = new JScrollPane(employeeTable);
-        add(scrollPane, BorderLayout.CENTER);
-
-        // Bottom panel for buttons (RBAC-aware)
         RBACManager rbac = RBACManager.getInstance();
-        if (rbac.hasAnyPermission(loggedInUser, "employee.create", "employee.edit", "employee.delete")) {
-            JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-            
-            JButton addButton = new JButton("Add Employee");
-            addButton.addActionListener(e -> showEmployeeDialog(null));
-            bottomPanel.add(addButton);
+        boolean canEdit = rbac.hasPermission(loggedInUser, "employee.edit");
+        boolean canDelete = rbac.hasPermission(loggedInUser, "employee.delete");
+        boolean canCreate = rbac.hasPermission(loggedInUser, "employee.create");
 
-            JButton editButton = new JButton("Edit Employee");
-            editButton.addActionListener(e -> {
-                int selectedRow = employeeTable.getSelectedRow();
-                if (selectedRow >= 0) {
-                    int id = (int) tableModel.getValueAt(selectedRow, 0);
+        ModernTablePanel.ActionColumnHandler handler = null;
+        if (canEdit || canDelete) {
+            handler = new ModernTablePanel.ActionColumnHandler() {
+                @Override
+                public void onEdit(Object[] rowData) {
+                    if (!canEdit) {
+                        JOptionPane.showMessageDialog(EmployeePanel.this, "No permission to edit.", "Access Denied", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    int id = (int) rowData[0];
                     Employee emp = employeeDAO.getEmployeeById(id);
                     showEmployeeDialog(emp);
-                } else {
-                    JOptionPane.showMessageDialog(this, "Please select an employee to edit.");
                 }
-            });
-            bottomPanel.add(editButton);
 
-            JButton deleteButton = new JButton("Delete Employee");
-            deleteButton.addActionListener(e -> {
-                int selectedRow = employeeTable.getSelectedRow();
-                if (selectedRow >= 0) {
-                    int id = (int) tableModel.getValueAt(selectedRow, 0);
-                    int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this employee?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
+                @Override
+                public void onDelete(Object[] rowData) {
+                    if (!canDelete) {
+                        JOptionPane.showMessageDialog(EmployeePanel.this, "No permission to delete.", "Access Denied", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    int id = (int) rowData[0];
+                    int confirm = JOptionPane.showConfirmDialog(EmployeePanel.this, 
+                        "Are you sure you want to delete this employee?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
                     if (confirm == JOptionPane.YES_OPTION) {
                         if (employeeDAO.deleteEmployee(id)) {
                             loadEmployeeData();
                         } else {
-                            JOptionPane.showMessageDialog(this, "Error deleting employee.");
+                            JOptionPane.showMessageDialog(EmployeePanel.this, "Error deleting employee.", "Error", JOptionPane.ERROR_MESSAGE);
                         }
                     }
-                } else {
-                    JOptionPane.showMessageDialog(this, "Please select an employee to delete.");
                 }
-            });
-            bottomPanel.add(deleteButton);
-            
-            add(bottomPanel, BorderLayout.SOUTH);
+            };
         }
+
+        tablePanel = new ModernTablePanel(handler);
+        
+        if (canCreate) {
+            tablePanel.setAddAction(e -> showEmployeeDialog(null));
+        } else {
+            tablePanel.setAddButtonVisible(false);
+        }
+
+        add(tablePanel, BorderLayout.CENTER);
     }
 
     private void loadEmployeeData() {
-        tableModel.setRowCount(0);
-
         List<Employee> employees = employeeDAO.getAllEmployees();
+        List<Object[]> dataList = new ArrayList<>();
 
         for (Employee emp : employees) {
-            tableModel.addRow(new Object[]{
+            dataList.add(new Object[]{
                     emp.getId(),
                     emp.getFirstName(),
                     emp.getLastName(),
@@ -110,6 +105,17 @@ public class EmployeePanel extends JPanel {
                     emp.getSalary()
             });
         }
+
+        tablePanel.setTableData(columns, dataList);
+
+        // Set custom currency renderer for salary column (index 6)
+        SwingUtilities.invokeLater(() -> {
+            try {
+                tablePanel.getTable().getColumnModel().getColumn(6).setCellRenderer(new UIHelper.CurrencyRenderer());
+            } catch (Exception ex) {
+                // ignore if column not found during layout cycle
+            }
+        });
     }
 
     private void showEmployeeDialog(Employee employee) {

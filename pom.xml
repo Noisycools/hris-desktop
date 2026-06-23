@@ -26,6 +26,20 @@
             <version>3.4</version>
         </dependency>
 
+        <!-- FlatLaf Extras (for SVG icons & advanced components) -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf-extras</artifactId>
+            <version>3.4</version>
+        </dependency>
+
+        <!-- LGoodDatePicker for modern date inputs -->
+        <dependency>
+            <groupId>com.github.lgooddatepicker</groupId>
+            <artifactId>LGoodDatePicker</artifactId>
+            <version>11.2.1</version>
+        </dependency>
+
         <!-- JFreeChart for Dashboard Graphs -->
         <dependency>
             <groupId>org.jfree</groupId>

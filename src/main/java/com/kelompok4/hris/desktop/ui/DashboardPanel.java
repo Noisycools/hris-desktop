@@ -7,6 +7,7 @@ import com.kelompok4.hris.desktop.models.User;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
+import org.jfree.chart.plot.PiePlot;
 import org.jfree.data.general.DefaultPieDataset;
 
 import javax.swing.*;
@@ -24,8 +25,9 @@ public class DashboardPanel extends JPanel {
         this.loggedInUser = user;
         this.employeeDAO = new EmployeeDAO();
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(UIHelper.COLOR_BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         initComponents();
     }
@@ -33,11 +35,13 @@ public class DashboardPanel extends JPanel {
     private void initComponents() {
         // Title
         JLabel titleLabel = new JLabel("Dashboard Overview");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        titleLabel.setFont(UIHelper.FONT_H1);
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         add(titleLabel, BorderLayout.NORTH);
 
         // Stats Panel
         JPanel statsPanel = new JPanel(new GridLayout(1, 3, 20, 0));
+        statsPanel.setOpaque(false);
         
         List<Employee> employees = employeeDAO.getAllEmployees();
         
@@ -46,14 +50,22 @@ public class DashboardPanel extends JPanel {
         statsPanel.add(createStatCard("Total Salary Expense", "$" + String.format("%.2f", getTotalSalary(employees))));
         
         // Chart Panel
-        JPanel chartContainer = new JPanel(new BorderLayout());
-        chartContainer.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
+        JPanel chartContainer = UIHelper.createCardPanel();
+        chartContainer.setLayout(new BorderLayout());
+        chartContainer.setBorder(BorderFactory.createCompoundBorder(
+            chartContainer.getBorder(),
+            BorderFactory.createEmptyBorder(20, 20, 20, 20)
+        ));
+        
         JFreeChart chart = createDepartmentChart(employees);
         ChartPanel chartPanel = new ChartPanel(chart);
+        chartPanel.setBackground(UIHelper.COLOR_CARD);
+        chartPanel.setOpaque(false);
         chartContainer.add(chartPanel, BorderLayout.CENTER);
 
         // Center Area (Stats + Chart)
-        JPanel centerPanel = new JPanel(new BorderLayout());
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 20));
+        centerPanel.setOpaque(false);
         centerPanel.add(statsPanel, BorderLayout.NORTH);
         centerPanel.add(chartContainer, BorderLayout.CENTER);
         
@@ -61,19 +73,20 @@ public class DashboardPanel extends JPanel {
     }
 
     private JPanel createStatCard(String title, String value) {
-        JPanel card = new JPanel(new GridLayout(2, 1));
-        card.setBackground(Color.WHITE);
+        JPanel card = UIHelper.createCardPanel();
+        card.setLayout(new GridLayout(2, 1, 0, 5));
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+                card.getBorder(),
+                BorderFactory.createEmptyBorder(20, 25, 20, 25)
         ));
 
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setForeground(Color.GRAY);
-        titleLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+        titleLabel.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        titleLabel.setFont(UIHelper.FONT_SUBTITLE);
 
         JLabel valueLabel = new JLabel(value);
-        valueLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        valueLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
+        valueLabel.setFont(new Font(UIHelper.FONT_FAMILY, Font.BOLD, 32));
 
         card.add(titleLabel);
         card.add(valueLabel);
@@ -108,12 +121,29 @@ public class DashboardPanel extends JPanel {
             dataset.setValue(entry.getKey(), entry.getValue());
         }
 
-        return ChartFactory.createPieChart(
+        JFreeChart chart = ChartFactory.createPieChart(
                 "Employees by Department",
                 dataset,
                 true, // legend
                 true, // tooltips
                 false // urls
         );
+
+        chart.setBackgroundPaint(UIHelper.COLOR_CARD);
+        chart.getTitle().setFont(UIHelper.FONT_H2);
+        chart.getTitle().setPaint(UIHelper.COLOR_TEXT_MAIN);
+        chart.getLegend().setBackgroundPaint(UIHelper.COLOR_CARD);
+        chart.getLegend().setItemFont(UIHelper.FONT_BODY);
+        
+        PiePlot plot = (PiePlot) chart.getPlot();
+        plot.setBackgroundPaint(UIHelper.COLOR_CARD);
+        plot.setOutlineVisible(false);
+        plot.setLabelFont(UIHelper.FONT_SMALL);
+        plot.setLabelBackgroundPaint(UIHelper.COLOR_CARD);
+        plot.setLabelShadowPaint(null);
+        plot.setLabelOutlinePaint(UIHelper.COLOR_BORDER);
+        plot.setShadowPaint(null);
+
+        return chart;
     }
 }

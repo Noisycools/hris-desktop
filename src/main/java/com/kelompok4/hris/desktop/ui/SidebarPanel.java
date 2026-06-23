@@ -2,39 +2,79 @@ package com.kelompok4.hris.desktop.ui;
 
 import com.kelompok4.hris.desktop.models.User;
 import com.kelompok4.hris.desktop.service.RBACManager;
+import com.formdev.flatlaf.extras.FlatSVGIcon;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SidebarPanel extends JPanel {
 
     private MainFrame mainFrame;
     private User loggedInUser;
+    
+    private boolean isCollapsed = false;
+    private final int expandedWidth = 250;
+    private final int collapsedWidth = 70;
+    
+    private JLabel titleLabel;
+    private JLabel userLabel;
+    private JButton toggleBtn;
+    private JButton logoutButton;
+    
+    private List<NavButton> navButtons = new ArrayList<>();
 
     public SidebarPanel(MainFrame mainFrame, User user) {
         this.mainFrame = mainFrame;
         this.loggedInUser = user;
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(new Color(45, 52, 54)); // Dark styling for sidebar
-        setPreferredSize(new Dimension(200, 0));
+        setBackground(UIHelper.COLOR_SIDEBAR_BG);
+        setPreferredSize(new Dimension(expandedWidth, 0)); 
         
         initComponents();
     }
 
     private void initComponents() {
+        // Toggle Button Area
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setOpaque(false);
+        topPanel.setMaximumSize(new Dimension(expandedWidth, 50));
+        
+        toggleBtn = new JButton();
+        toggleBtn.setFocusPainted(false);
+        toggleBtn.setBorderPainted(false);
+        toggleBtn.setContentAreaFilled(false);
+        toggleBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        FlatSVGIcon menuIcon = UIHelper.getIcon("actions/menu.svg", 24);
+        if (menuIcon != null) {
+            toggleBtn.setIcon(menuIcon);
+        } else {
+            toggleBtn.setText("☰");
+            toggleBtn.setFont(new Font("SansSerif", Font.BOLD, 20));
+            toggleBtn.setForeground(UIHelper.COLOR_SIDEBAR_TEXT);
+        }
+        toggleBtn.addActionListener(e -> toggleSidebar());
+        
+        JPanel togglePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+        togglePanel.setOpaque(false);
+        togglePanel.add(toggleBtn);
+        topPanel.add(togglePanel, BorderLayout.WEST);
+        
+        add(topPanel);
+
         // App Title or Logo Area
-        JLabel titleLabel = new JLabel("HRIS System");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        titleLabel.setForeground(Color.WHITE);
+        titleLabel = new JLabel("HRIS System");
+        titleLabel.setFont(UIHelper.FONT_H2);
+        titleLabel.setForeground(UIHelper.COLOR_SIDEBAR_TEXT);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        titleLabel.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
         add(titleLabel);
 
         // User Info
-        JLabel userLabel = new JLabel("Hi, " + loggedInUser.getUsername());
+        userLabel = new JLabel(loggedInUser.getUsername());
+        userLabel.setFont(UIHelper.FONT_BODY);
         userLabel.setForeground(Color.LIGHT_GRAY);
         userLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         userLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 20, 10));
@@ -43,64 +83,139 @@ public class SidebarPanel extends JPanel {
         // Navigation Buttons (RBAC-aware)
         RBACManager rbac = RBACManager.getInstance();
         if (rbac.hasPermission(loggedInUser, "dashboard.view")) {
-            add(createNavButton("Dashboard", "Dashboard"));
+            addNavButton("Dashboard", "Dashboard", "actions/home.svg");
         }
         if (rbac.hasAnyPermission(loggedInUser, "employee.view", "attendance.view", "payroll.view")) {
-            add(createNavButton("ESS", "ESS"));
+            addNavButton("Self Service", "ESS", "actions/user.svg");
         }
         if (rbac.hasPermission(loggedInUser, "employee.view")) {
-            add(createNavButton("Employees", "Employees"));
+            addNavButton("Employees", "Employees", "actions/users.svg");
         }
         if (rbac.hasPermission(loggedInUser, "user.view")) {
-            add(createNavButton("Users", "Users"));
+            addNavButton("Users", "Users", "actions/settings.svg");
         }
         if (rbac.hasPermission(loggedInUser, "payroll.view")) {
-            add(createNavButton("Payroll", "Payroll"));
+            addNavButton("Payroll", "Payroll", "actions/bank.svg");
         }
         if (rbac.hasPermission(loggedInUser, "attendance.view")) {
-            add(createNavButton("Attendance", "Attendance"));
+            addNavButton("Attendance", "Attendance", "actions/calendar.svg");
         }
         if (rbac.hasPermission(loggedInUser, "rbac.manage")) {
-            add(createNavButton("RBAC", "RBAC"));
+            addNavButton("RBAC", "RBAC", "actions/lock.svg");
         }
 
         add(Box.createVerticalGlue()); // Push logout to the bottom
 
         // Logout Button
-        JButton logoutButton = new JButton("Logout");
+        logoutButton = new JButton("Logout");
         logoutButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        logoutButton.setMaximumSize(new Dimension(180, 40));
-        logoutButton.setBackground(new Color(214, 48, 49));
+        logoutButton.setMaximumSize(new Dimension(210, 45));
+        logoutButton.setBackground(UIHelper.COLOR_DANGER);
         logoutButton.setForeground(Color.WHITE);
+        logoutButton.setFont(UIHelper.FONT_SUBTITLE);
         logoutButton.setFocusPainted(false);
+        logoutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutButton.putClientProperty("FlatLaf.style", "arc: 8; borderWidth: 0;");
+        
+        FlatSVGIcon logoutIcon = UIHelper.getIcon("actions/exit.svg", 20);
+        if (logoutIcon != null) logoutButton.setIcon(logoutIcon);
+        
         logoutButton.addActionListener(e -> mainFrame.logout());
         
         add(logoutButton);
-        add(Box.createVerticalStrut(20)); // Bottom padding
+        add(Box.createVerticalStrut(30)); // Bottom padding
+    }
+    
+    private void addNavButton(String text, String targetView, String iconPath) {
+        NavButton btn = new NavButton(text, targetView, iconPath);
+        navButtons.add(btn);
+        add(btn);
+        add(Box.createVerticalStrut(5));
+    }
+    
+    private void toggleSidebar() {
+        isCollapsed = !isCollapsed;
+        int newWidth = isCollapsed ? collapsedWidth : expandedWidth;
+        setPreferredSize(new Dimension(newWidth, 0));
+        
+        titleLabel.setVisible(!isCollapsed);
+        userLabel.setVisible(!isCollapsed);
+        
+        for (NavButton btn : navButtons) {
+            btn.setCollapsed(isCollapsed);
+        }
+        
+        if (isCollapsed) {
+            logoutButton.setText("");
+            logoutButton.setToolTipText("Logout");
+            logoutButton.setMaximumSize(new Dimension(50, 45));
+        } else {
+            logoutButton.setText("Logout");
+            logoutButton.setToolTipText(null);
+            logoutButton.setMaximumSize(new Dimension(210, 45));
+        }
+        
+        revalidate();
+        repaint();
+        if (mainFrame != null) {
+            mainFrame.revalidate();
+            mainFrame.repaint();
+        }
     }
 
-    private JButton createNavButton(String text, String targetView) {
-        JButton button = new JButton(text);
-        button.setAlignmentX(Component.CENTER_ALIGNMENT);
-        button.setMaximumSize(new Dimension(200, 40));
-        button.setBackground(new Color(45, 52, 54));
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+    private class NavButton extends JButton {
+        private String textLabel;
         
-        // simple hover effect
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                button.setBackground(new Color(99, 110, 114));
+        public NavButton(String text, String targetView, String iconPath) {
+            super(text);
+            this.textLabel = text;
+            
+            setAlignmentX(Component.CENTER_ALIGNMENT);
+            setMaximumSize(new Dimension(210, 45));
+            setBackground(UIHelper.COLOR_SIDEBAR_BG);
+            setForeground(UIHelper.COLOR_SIDEBAR_TEXT);
+            setFont(UIHelper.FONT_SUBTITLE);
+            setHorizontalAlignment(SwingConstants.LEFT);
+            setFocusPainted(false);
+            setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+            putClientProperty("FlatLaf.style", "arc: 8; borderWidth: 0;");
+            
+            FlatSVGIcon icon = UIHelper.getIcon(iconPath, 20);
+            if (icon != null) {
+                setIcon(icon);
+                setIconTextGap(15);
+            } else {
+                // fallback text icon if SVG missing
+                setText("• " + text);
             }
+            
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                public void mouseEntered(java.awt.event.MouseEvent evt) {
+                    setBackground(UIHelper.COLOR_SIDEBAR_HOVER);
+                }
+                public void mouseExited(java.awt.event.MouseEvent evt) {
+                    setBackground(UIHelper.COLOR_SIDEBAR_BG);
+                }
+            });
 
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                button.setBackground(new Color(45, 52, 54));
-            }
-        });
-
-        button.addActionListener(e -> mainFrame.switchView(targetView));
+            addActionListener(e -> mainFrame.switchView(targetView));
+        }
         
-        return button;
+        public void setCollapsed(boolean collapsed) {
+            if (collapsed) {
+                setText("");
+                setToolTipText(textLabel);
+                setMaximumSize(new Dimension(50, 45));
+                setHorizontalAlignment(SwingConstants.CENTER);
+                setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
+            } else {
+                setText(getIcon() != null ? textLabel : "• " + textLabel);
+                setToolTipText(null);
+                setMaximumSize(new Dimension(210, 45));
+                setHorizontalAlignment(SwingConstants.LEFT);
+                setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+            }
+        }
     }
 }
