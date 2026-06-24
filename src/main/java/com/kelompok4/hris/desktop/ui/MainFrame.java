@@ -11,6 +11,7 @@ public class MainFrame extends JFrame {
     private User loggedInUser;
     private JPanel contentPanel;
     private CardLayout cardLayout;
+    private SidebarPanel sidebar;
     private String currentView = "Dashboard";
 
     public MainFrame(User user) {
@@ -46,7 +47,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(new RBACPanel(loggedInUser), "RBAC");
 
         // Initialize Sidebar
-        SidebarPanel sidebar = new SidebarPanel(this, loggedInUser);
+        sidebar = new SidebarPanel(this, loggedInUser);
 
         // Add to MainFrame
         add(sidebar, BorderLayout.WEST);
@@ -61,6 +62,7 @@ public class MainFrame extends JFrame {
             currentView = "ESS";
             cardLayout.show(contentPanel, "ESS");
         }
+        sidebar.setActiveView(currentView);
     }
 
     public void refreshData() {
@@ -83,6 +85,7 @@ public class MainFrame extends JFrame {
     public void switchView(String viewName) {
         this.currentView = viewName;
         cardLayout.show(contentPanel, viewName);
+        sidebar.setActiveView(viewName);
     }
 
     public void logout() {

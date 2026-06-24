@@ -158,6 +158,26 @@ ALTER TABLE employees DROP COLUMN department;
 ALTER TABLE employees DROP COLUMN position;
 
 -- =========================================================
+-- MIGRATION: Add missing ess.view permission
+-- =========================================================
+
+INSERT INTO permissions (name, description, module) VALUES
+    ('ess.view', 'View Employee Self Service dashboard', 'ESS')
+    ON DUPLICATE KEY UPDATE id=id;
+
+-- Assign ess.view to admin role (via the catch-all query below, but also explicitly for the user role)
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r, permissions p 
+WHERE r.name = 'admin' AND p.name = 'ess.view'
+ON DUPLICATE KEY UPDATE role_id=role_id;
+
+-- Assign ess.view to user role
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r, permissions p 
+WHERE r.name = 'user' AND p.name = 'ess.view'
+ON DUPLICATE KEY UPDATE role_id=role_id;
+
+-- =========================================================
 -- SEED DATA: Example Departments, Positions, Employees, and Users
 -- =========================================================
 

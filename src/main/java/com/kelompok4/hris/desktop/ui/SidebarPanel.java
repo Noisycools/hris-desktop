@@ -205,12 +205,21 @@ public class SidebarPanel extends JPanel {
         }
     }
 
+    public void setActiveView(String viewName) {
+        for (NavButton btn : navButtons) {
+            btn.setActive(btn.targetView.equals(viewName));
+        }
+    }
+
     private class NavButton extends JButton {
         private String textLabel;
+        private String targetView;
+        private boolean active;
         
         public NavButton(String text, String targetView, String iconPath) {
             super(text);
             this.textLabel = text;
+            this.targetView = targetView;
             
             setAlignmentX(Component.CENTER_ALIGNMENT);
             setMaximumSize(new Dimension(210, 45));
@@ -228,20 +237,24 @@ public class SidebarPanel extends JPanel {
                 setIcon(icon);
                 setIconTextGap(15);
             } else {
-                // fallback text icon if SVG missing
                 setText("• " + text);
             }
             
             addMouseListener(new java.awt.event.MouseAdapter() {
                 public void mouseEntered(java.awt.event.MouseEvent evt) {
-                    setBackground(UIHelper.COLOR_SIDEBAR_HOVER);
+                    if (!active) setBackground(UIHelper.COLOR_SIDEBAR_HOVER);
                 }
                 public void mouseExited(java.awt.event.MouseEvent evt) {
-                    setBackground(UIHelper.COLOR_SIDEBAR_BG);
+                    if (!active) setBackground(UIHelper.COLOR_SIDEBAR_BG);
                 }
             });
 
             addActionListener(e -> mainFrame.switchView(targetView));
+        }
+
+        public void setActive(boolean active) {
+            this.active = active;
+            setBackground(active ? UIHelper.COLOR_SIDEBAR_HOVER : UIHelper.COLOR_SIDEBAR_BG);
         }
         
         public void setCollapsed(boolean collapsed) {

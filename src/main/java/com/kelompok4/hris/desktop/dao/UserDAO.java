@@ -81,6 +81,70 @@ public class UserDAO {
         return users;
     }
 
+    public boolean updateUser(User user) {
+        String sql = "UPDATE users SET username = ?, role = ?, employee_id = ?" +
+                     (user.getPassword() != null && !user.getPassword().isEmpty() ? ", password = ?" : "") +
+                     " WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, user.getUsername());
+            pstmt.setString(2, user.getRole());
+            if (user.getEmployeeId() != null) {
+                pstmt.setInt(3, user.getEmployeeId());
+            } else {
+                pstmt.setNull(3, java.sql.Types.INTEGER);
+            }
+
+            int index = 4;
+            if (user.getPassword() != null && !user.getPassword().isEmpty()) {
+                pstmt.setString(index++, user.getPassword());
+            }
+            pstmt.setInt(index, user.getId());
+
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public User getUserById(int id) {
+        String sql = "SELECT * FROM users WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, id);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return new User(
+                            rs.getInt("id"),
+                            rs.getString("username"),
+                            rs.getString("password"),
+                            rs.getString("role"),
+                            (Integer) rs.getObject("employee_id")
+                    );
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public boolean deleteUser(int id) {
+        String sql = "DELETE FROM users WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, id);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public boolean addUser(User user) {
         String sql = "INSERT INTO users (username, password, role, employee_id) VALUES (?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();

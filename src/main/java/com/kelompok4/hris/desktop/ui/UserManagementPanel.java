@@ -40,18 +40,38 @@ public class UserManagementPanel extends JPanel {
 
         RBACManager rbac = RBACManager.getInstance();
         boolean canCreate = rbac.hasPermission(loggedInUser, "user.create");
+        boolean canEdit = rbac.hasPermission(loggedInUser, "user.edit");
         boolean canDelete = rbac.hasPermission(loggedInUser, "user.delete");
         
         ModernTablePanel.ActionColumnHandler handler = null;
-        if (canDelete) {
+        if (canEdit || canDelete) {
             handler = new ModernTablePanel.ActionColumnHandler() {
                 @Override
                 public void onEdit(Object[] rowData) {
-                    JOptionPane.showMessageDialog(UserManagementPanel.this, "Edit user is not yet implemented.", "Info", JOptionPane.INFORMATION_MESSAGE);
+                    if (!canEdit) {
+                        JOptionPane.showMessageDialog(UserManagementPanel.this, "No permission to edit.", "Access Denied", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    int userId = (int) rowData[0];
+                    User user = userDAO.getUserById(userId);
+                    if (user == null) {
+                        JOptionPane.showMessageDialog(UserManagementPanel.this, "User not found.", "Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                    Window parentWindow = SwingUtilities.getWindowAncestor(UserManagementPanel.this);
+                    UserDialog dialog = new UserDialog((JFrame) parentWindow, userDAO, user);
+                    dialog.setVisible(true);
+                    if (dialog.isSaved()) {
+                        loadUserData();
+                    }
                 }
 
                 @Override
                 public void onDelete(Object[] rowData) {
+                    if (!canDelete) {
+                        JOptionPane.showMessageDialog(UserManagementPanel.this, "No permission to delete.", "Access Denied", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
                     int id = (int) rowData[0];
                     if (id == loggedInUser.getId()) {
                         JOptionPane.showMessageDialog(UserManagementPanel.this, "Cannot delete your own account.", "Error", JOptionPane.ERROR_MESSAGE);
@@ -60,12 +80,11 @@ public class UserManagementPanel extends JPanel {
                     int confirm = JOptionPane.showConfirmDialog(UserManagementPanel.this, 
                         "Are you sure you want to delete this user?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
                     if (confirm == JOptionPane.YES_OPTION) {
-                        try {
-                            // If userDAO has deleteUser, we'd call it here. 
-                            // Since we don't know for sure, we'll just show not implemented if it fails to compile
-                            // Actually, I'll just skip it and only allow Add.
-                            JOptionPane.showMessageDialog(UserManagementPanel.this, "Delete user is currently disabled in UI.", "Info", JOptionPane.INFORMATION_MESSAGE);
-                        } catch (Exception ex) {}
+                        if (userDAO.deleteUser(id)) {
+                            loadUserData();
+                        } else {
+                            JOptionPane.showMessageDialog(UserManagementPanel.this, "Failed to delete user.", "Error", JOptionPane.ERROR_MESSAGE);
+                        }
                     }
                 }
             };

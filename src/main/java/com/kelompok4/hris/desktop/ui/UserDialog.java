@@ -22,20 +22,46 @@ public class UserDialog extends JDialog {
     
     private JLabel usernameError;
     private JLabel passwordError;
+    private JLabel passwordHint;
 
     private UserDAO userDAO;
+    private User editUser;
     private boolean saved = false;
 
     public UserDialog(JFrame parent, UserDAO userDAO) {
-        super(parent, "Add User", true);
-        this.userDAO = userDAO;
+        this(parent, userDAO, null);
+    }
 
-        setSize(450, 480);
+    public UserDialog(JFrame parent, UserDAO userDAO, User user) {
+        super(parent, user != null ? "Edit User" : "Add User", true);
+        this.userDAO = userDAO;
+        this.editUser = user;
+
+        setSize(450, 520);
         setLocationRelativeTo(parent);
         setResizable(false);
         getContentPane().setBackground(UIHelper.COLOR_BACKGROUND);
 
         initComponents();
+        if (editUser != null) {
+            populateFields();
+        }
+    }
+
+    private void populateFields() {
+        usernameField.setText(editUser.getUsername());
+        roleComboBox.setSelectedItem(editUser.getRole());
+        if (editUser.getEmployeeId() != null) {
+            for (int i = 0; i < employeeComboBox.getItemCount(); i++) {
+                EmployeeItem item = employeeComboBox.getItemAt(i);
+                if (item.id != null && item.id.equals(editUser.getEmployeeId())) {
+                    employeeComboBox.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        passwordHint.setVisible(true);
+        passwordField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Leave blank to keep current");
     }
 
     private void initComponents() {
@@ -44,7 +70,7 @@ public class UserDialog extends JDialog {
         mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         // Header
-        JLabel titleLabel = new JLabel("New User Account");
+        JLabel titleLabel = new JLabel(editUser != null ? "Edit User Account" : "New User Account");
         titleLabel.setFont(UIHelper.FONT_H2);
         titleLabel.setForeground(UIHelper.COLOR_TEXT_MAIN);
         titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
@@ -69,7 +95,13 @@ public class UserDialog extends JDialog {
         // Password
         passwordField = new JPasswordField(20);
         passwordError = createErrorLabel();
-        addFormField(formPanel, gbc, row++, "Password *", "Enter password", passwordField, passwordError);
+        passwordHint = new JLabel("Leave blank to keep current password");
+        passwordHint.setFont(UIHelper.FONT_SMALL);
+        passwordHint.setForeground(UIHelper.COLOR_TEXT_SECONDARY);
+        passwordHint.setVisible(false);
+        addFormField(formPanel, gbc, row++, editUser != null ? "Password" : "Password *",
+                     editUser != null ? "Leave blank to keep current" : "Enter password",
+                     passwordField, passwordError, passwordHint);
 
         // Role
         roleComboBox = new JComboBox<>(new String[]{"user", "admin"});
@@ -99,7 +131,7 @@ public class UserDialog extends JDialog {
         cancelButton.addActionListener(e -> dispose());
         buttonPanel.add(cancelButton);
 
-        JButton saveButton = new JButton("Save User");
+        JButton saveButton = new JButton(editUser != null ? "Update User" : "Save User");
         UIHelper.stylePrimaryButton(saveButton);
         saveButton.addActionListener(e -> saveUser());
         buttonPanel.add(saveButton);
@@ -118,6 +150,10 @@ public class UserDialog extends JDialog {
     }
 
     private void addFormField(JPanel panel, GridBagConstraints gbc, int row, String labelText, String placeholder, JTextField field, JLabel errorLabel) {
+        addFormField(panel, gbc, row, labelText, placeholder, field, errorLabel, null);
+    }
+
+    private void addFormField(JPanel panel, GridBagConstraints gbc, int row, String labelText, String placeholder, JTextField field, JLabel errorLabel, JLabel hint) {
         gbc.gridx = 0; 
         gbc.gridy = row * 2;
         gbc.gridwidth = 1;
@@ -133,12 +169,21 @@ public class UserDialog extends JDialog {
         field.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, placeholder);
         field.putClientProperty(FlatClientProperties.STYLE, "arc: 8; margin: 5, 10, 5, 10;");
         panel.add(field, gbc);
-        
-        if (errorLabel != null) {
+
+        int totalBelow = (errorLabel != null ? 1 : 0) + (hint != null ? 1 : 0);
+        if (totalBelow > 0) {
             gbc.gridx = 1;
             gbc.gridy = row * 2 + 1;
-            gbc.insets = new Insets(0, 10, 8, 10);
-            panel.add(errorLabel, gbc);
+            gbc.gridwidth = 1;
+            gbc.insets = new Insets(0, 10, 1, 10);
+            if (hint != null) {
+                panel.add(hint, gbc);
+                gbc.gridy++;
+            }
+            if (errorLabel != null) {
+                gbc.insets = new Insets(0, 10, 8, 10);
+                panel.add(errorLabel, gbc);
+            }
             gbc.insets = new Insets(8, 10, 2, 10);
         }
     }
@@ -186,15 +231,24 @@ public class UserDialog extends JDialog {
             clearError(usernameField, usernameError);
         }
 
-        String password = new String(passwordField.getPassword()).trim();
-        if (password.isEmpty()) {
-            showError(passwordField, passwordError, "Password is required.");
-            isValid = false;
-        } else if (password.length() < 4) {
-            showError(passwordField, passwordError, "Password must be at least 4 characters.");
-            isValid = false;
+        String password = new String(passwordField.getPassword());
+        if (editUser == null) {
+            if (password.isEmpty()) {
+                showError(passwordField, passwordError, "Password is required.");
+                isValid = false;
+            } else if (password.length() < 4) {
+                showError(passwordField, passwordError, "Password must be at least 4 characters.");
+                isValid = false;
+            } else {
+                clearError(passwordField, passwordError);
+            }
         } else {
-            clearError(passwordField, passwordError);
+            if (!password.isEmpty() && password.length() < 4) {
+                showError(passwordField, passwordError, "Password must be at least 4 characters.");
+                isValid = false;
+            } else {
+                clearError(passwordField, passwordError);
+            }
         }
         
         return isValid;
@@ -217,16 +271,29 @@ public class UserDialog extends JDialog {
         }
         
         String username = usernameField.getText().trim();
-        String password = new String(passwordField.getPassword()).trim();
+        String password = new String(passwordField.getPassword());
         String role = (String) roleComboBox.getSelectedItem();
         EmployeeItem selectedEmp = (EmployeeItem) employeeComboBox.getSelectedItem();
 
-        User newUser = new User(0, username, password, role, selectedEmp.id);
-        if (userDAO.addUser(newUser)) {
-            saved = true;
-            dispose();
+        if (editUser != null) {
+            editUser.setUsername(username);
+            editUser.setPassword(password);
+            editUser.setRole(role);
+            editUser.setEmployeeId(selectedEmp.id);
+            if (userDAO.updateUser(editUser)) {
+                saved = true;
+                dispose();
+            } else {
+                JOptionPane.showMessageDialog(this, "Failed to update user.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         } else {
-            JOptionPane.showMessageDialog(this, "Failed to add user (Username might already exist).", "Error", JOptionPane.ERROR_MESSAGE);
+            User newUser = new User(0, username, password, role, selectedEmp.id);
+            if (userDAO.addUser(newUser)) {
+                saved = true;
+                dispose();
+            } else {
+                JOptionPane.showMessageDialog(this, "Failed to add user (Username might already exist).", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
